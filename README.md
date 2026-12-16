@@ -9,7 +9,17 @@ This project implements the **Model-View-ViewModel (MVVM)** architectural design
 - **ViewModel (`lib/viewmodels/speakfree_viewmodel.dart`):** `SpeakFreeViewModel` extends `ChangeNotifier` to manage UI state, language switching (`id`, `en`, `de`), category filtering, sentence strip queues, PIN verification, and full CRUD operations (`addCustomCard`, `filteredCards`, `updateCustomCard`, `deleteCard`), calling `notifyListeners()` whenever data changes.
 - **View (`lib/views/`):** Consists of `HomeScreen` (Tap-to-Speak communication interface), `PinScreen` (4-digit caregiver authentication), and `AddCardScreen` (Caregiver Mode for creating, updating, and deleting cards). Views listen reactively to `SpeakFreeViewModel` using `Provider` and `Consumer` widgets without holding business logic.
 
-## How to Run the Application
+## Unit & Widget Testing (AFL 3)
+To ensure core business logic and UI interactions work reliably in isolation, automated tests are implemented inside the `test/` directory using `flutter_test` following the **Arrange – Act – Assert (AAA)** pattern:
+
+- **Unit Tests (`test/speakfree_viewmodel_test.dart`):**
+    1. **Sentence Builder Logic (`addCardToSentence`, `buildSpokenSentence`, `setLanguage`, `clearSentence`):** Verifies that tapped AAC cards are queued in order, formatted with `•` separators, dynamically translated across supported languages (`id`, `en`, `de`), and cleared properly.
+    2. **Caregiver Mode PIN Validation (`verifyPin`):** Verifies access control by confirming the valid 4-digit PIN (`1234`) returns `true`, while incorrect or empty inputs return `false`.
+    3. **Category Filtering & Card CRUD (`selectCategory`, `filteredCards`, `addCustomCard`, `deleteCard`):** Confirms cards filter accurately by `categoryKey` and custom caregiver cards can be created and deleted without side effects.
+- **Widget Tests (`test/widget_test.dart`):**
+    - **Caregiver PIN Screen (`PinScreen`):** Simulates text input (`tester.enterText`) and button taps (`tester.tap`) to verify that an invalid PIN triggers the validation error message (`Incorrect PIN. Hint: try 1234`), while entering `1234` navigates via `GoRouter` to `/caregiver`.
+
+## How to Run the Application & Tests
 1. Ensure the **Flutter SDK** is installed on your machine.
 2. Clone this repository:
    ```bash
@@ -20,7 +30,11 @@ This project implements the **Model-View-ViewModel (MVVM)** architectural design
    ```bash
    flutter pub get
    ```
-4. Run the application on an emulator, desktop, or connected device:
+4. Run unit and widget tests:
+   ```bash
+   flutter test
+   ```
+5. Run the application on an emulator, desktop, or connected device:
    ```bash
    flutter run
    ```

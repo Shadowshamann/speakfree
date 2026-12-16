@@ -1,30 +1,64 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:speakfree/main.dart';
+import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import 'package:speakfree/viewmodels/speakfree_viewmodel.dart';
+import 'package:speakfree/views/pin_screen.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  Widget createPinScreenUnderTest() {
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const PinScreen(),
+        ),
+        GoRoute(
+          path: '/caregiver',
+          builder: (context, state) => const Scaffold(
+            body: Center(child: Text('Caregiver Dashboard')),
+          ),
+        ),
+      ],
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    return ChangeNotifierProvider(
+      create: (_) => SpeakFreeViewModel(),
+      child: MaterialApp.router(
+        routerConfig: router,
+      ),
+    );
+  }
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  group('PinScreen Widget Tests', () {
+    testWidgets('displays error message when an incorrect PIN is submitted',
+            (WidgetTester tester) async {
+          // Arrange
+          await tester.pumpWidget(createPinScreenUnderTest());
+          expect(find.text('Enter 4-Digit Caregiver PIN'), findsOneWidget);
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+          // Act
+          await tester.enterText(find.byType(TextField), '9999');
+          await tester.tap(find.text('Unlock Caregiver Mode'));
+          await tester.pump();
+
+          // Assert
+          expect(find.text('Incorrect PIN. Hint: try 1234'), findsOneWidget);
+        });
+
+    testWidgets('navigates to Caregiver route when correct PIN (1234) is submitted',
+            (WidgetTester tester) async {
+          // Arrange
+          await tester.pumpWidget(createPinScreenUnderTest());
+
+          // Act
+          await tester.enterText(find.byType(TextField), '1234');
+          await tester.tap(find.text('Unlock Caregiver Mode'));
+          await tester.pumpAndSettle();
+
+          // Assert
+          expect(find.text('Caregiver Dashboard'), findsOneWidget);
+        });
   });
 }
